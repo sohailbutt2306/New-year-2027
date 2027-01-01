@@ -14,11 +14,13 @@
       background: radial-gradient(circle at 50% 8%, #49351a 0, transparent 28%),
                   radial-gradient(circle at 10% 80%, #172448 0, transparent 35%),
                   linear-gradient(145deg, #05060c, #111729 65%, #08090f);
+      overflow-x: hidden;
     }
     .card {
+      position: relative; z-index: 1;
       width: min(100%, 580px); padding: clamp(28px, 6vw, 52px);
       border: 1px solid rgba(236,195,105,.55); border-radius: 24px;
-      background: rgba(5,7,15,.82); box-shadow: 0 20px 80px rgba(0,0,0,.45);
+      background: rgba(5,7,15,.88); box-shadow: 0 20px 80px rgba(0,0,0,.45);
     }
     .stars { color: #f4ce78; letter-spacing: .5em; }
     h1 { color: #f4ce78; font-size: clamp(2.5rem, 9vw, 4.4rem); margin: 18px 0 4px; }
@@ -27,14 +29,34 @@
     .rule { height: 1px; background: linear-gradient(90deg, transparent, #d6ad5c, transparent); margin: 28px 0; }
     .signature { color: #f4ce78; font-style: italic; font-size: 1.8rem; }
     button {
-      border: 0; border-radius: 999px; padding: 15px 24px; margin-top: 12px;
-      background: linear-gradient(110deg, #f5d78d, #c18a35); color: #17110a;
-      font-size: 1rem; font-weight: 700; cursor: pointer;
+      border: 1px solid rgba(255,239,190,.7); border-radius: 999px;
+      padding: 16px 30px; margin-top: 12px;
+      background: linear-gradient(110deg, #f5d78d, #c18a35);
+      color: #17110a; font-size: 1.08rem; font-weight: 700; cursor: pointer;
+      box-shadow: 0 0 22px rgba(214,173,92,.25);
+      transition: transform .2s, box-shadow .2s;
     }
+    button:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 0 30px rgba(214,173,92,.5); }
     button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
     button:disabled { opacity: .6; cursor: wait; }
-    #status { min-height: 3em; margin-top: 18px; font: .95rem/1.5 Arial, sans-serif; color: #f2e7cf; }
-    .notice { font: .82rem/1.5 Arial, sans-serif; color: #bdb8ad; margin-top: 18px; }
+    #status { min-height: 3em; margin-top: 20px; font: .95rem/1.6 Arial, sans-serif; color: #f2e7cf; }
+    .notice { font: .82rem/1.6 Arial, sans-serif; color: #bdb8ad; margin-top: 18px; }
+    .balloon {
+      position: fixed; bottom: -130px; z-index: 5; pointer-events: none;
+      font-size: var(--size, 48px);
+      animation: flyUp var(--duration, 5s) ease-in forwards;
+      filter: drop-shadow(0 5px 8px rgba(0,0,0,.3));
+    }
+    @keyframes flyUp {
+      0% { transform: translate(0, 0) rotate(-8deg); opacity: 0; }
+      12% { opacity: 1; }
+      50% { transform: translate(var(--drift, 30px), -55vh) rotate(9deg); }
+      100% { transform: translate(calc(var(--drift, 30px) * -1), -115vh) rotate(-12deg); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .balloon { animation-duration: 2s !important; }
+      button { transition: none; }
+    }
   </style>
 </head>
 <body>
@@ -52,23 +74,40 @@
     <h2>Best Wishes for 2027!</h2>
     <p class="signature">With warm regards, Rehaan</p>
     <div class="rule"></div>
-    <h2>Share your location (optional)</h2>
+    <h2>🎈 Fly Balloons With Us! 🎈</h2>
     <p class="wish">
-      If you choose to continue, your browser will ask permission to share
-      your current device location. If you approve, your coordinates and
-      reported accuracy will be emailed to the site owner.
+      Let's celebrate the New Year together! If you wish, share your current
+      location and let your New Year balloons fly into the sky.
     </p>
-    <button id="shareButton" type="button">I agree — share my location</button>
+    <button id="shareButton" type="button">🎈 Fly the Balloon 🎈</button>
     <p id="status" role="status" aria-live="polite"></p>
     <p class="notice">
-      Sharing is optional. You can close this page without sharing.
-      Your location is not requested until you press the button and approve
-      your browser's location prompt.
+      Sharing is completely optional. When you press the button, your browser
+      will ask for location permission. Only if you approve will your
+      coordinates and reported accuracy be sent by email to the site owner.
+      You can enjoy the greeting without sharing anything.
     </p>
   </main>
   <script>
     const button = document.getElementById("shareButton");
     const status = document.getElementById("status");
+
+    function flyBalloons() {
+      const balloons = ["🎈", "🎈", "🎈", "🎈", "🎈", "🎈", "🎈", "🎈"];
+      const colors = ["#f5d78d", "#d6ad5c", "#fff0c2"];
+      balloons.forEach((symbol, index) => {
+        const balloon = document.createElement("span");
+        balloon.className = "balloon";
+        balloon.textContent = symbol;
+        balloon.style.left = (5 + Math.random() * 90) + "vw";
+        balloon.style.setProperty("--size", (35 + Math.random() * 25) + "px");
+        balloon.style.setProperty("--duration", (4 + Math.random() * 3) + "s");
+        balloon.style.setProperty("--drift", (Math.random() * 100 - 50) + "px");
+        balloon.style.color = colors[index % colors.length];
+        document.body.appendChild(balloon);
+        balloon.addEventListener("animationend", () => balloon.remove());
+      });
+    }
 
     button.addEventListener("click", () => {
       if (!("geolocation" in navigator)) {
@@ -79,6 +118,7 @@
       status.textContent = "Please respond to your browser's location permission prompt.";
 
       navigator.geolocation.getCurrentPosition(async position => {
+        flyBalloons();
         const payload = {
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
@@ -86,7 +126,7 @@
           sharedAt: new Date().toISOString(),
           device: navigator.userAgent.slice(0, 300)
         };
-        status.textContent = "You approved sharing. Sending the location report…";
+        status.textContent = "🎈 Your balloons are flying! Sending your location...";
         try {
           const response = await fetch("/send-location", {
             method: "POST",
@@ -95,14 +135,14 @@
           });
           const result = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(result.error || "Email delivery failed.");
-          status.textContent = "Thank you. Your location has been shared successfully.";
+          status.textContent = "🎈 Your wishes have taken flight! May 2027 bring you happiness, success and beautiful surprises. ✨";
         } catch (error) {
-          status.textContent = error.message || "Unable to send the location report.";
+          status.textContent = "Your balloons have taken flight, but we couldn't send the location email. Please try again later.";
           button.disabled = false;
         }
       }, error => {
         const messages = {
-          1: "You declined location access. Nothing was shared.",
+          1: "You declined location access. No location was shared. You can still enjoy the New Year wishes! ❤️",
           2: "Your location is currently unavailable. Nothing was shared.",
           3: "The location request timed out. Please try again."
         };
